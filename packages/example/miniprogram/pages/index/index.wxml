@@ -1,0 +1,48 @@
+<!--index.wxml-->
+<navigation-bar title="BuildConfig MVP" back="{{false}}" color="black" background="#FFF"></navigation-bar>
+<scroll-view class="scrollarea" scroll-y type="list">
+  <view class="container">
+    <view class="hero">
+      <text class="hero-title">Generated Config MVP</text>
+      <text class="hero-subtitle">业务代码只依赖统一配置入口</text>
+    </view>
+
+    <view class="card">
+      <text class="card-title">当前运行配置</text>
+      <view class="row">
+        <text class="label">env</text>
+        <text class="value">{{configCard.env}}</text>
+      </view>
+      <view class="row">
+        <text class="label">apiBaseUrl</text>
+        <text class="value">{{configCard.apiBaseUrl}}</text>
+      </view>
+      <view class="row">
+        <text class="label">ossBaseUrl</text>
+        <text class="value">{{configCard.ossBaseUrl}}</text>
+      </view>
+      <view class="row">
+        <text class="label">enableMock</text>
+        <text class="value">{{configCard.enableMock}}</text>
+      </view>
+    </view>
+
+    <view class="card">
+      <text class="card-title">统一请求入口演示</text>
+      <view class="row">
+        <text class="label">method</text>
+        <text class="value">{{requestDemo.method}}</text>
+      </view>
+      <view class="row">
+        <text class="label">url</text>
+        <text class="value">{{requestDemo.url}}</text>
+      </view>
+      <view class="row">
+        <text class="label">result</text>
+        <text class="value">{{requestResult}}</text>
+      </view>
+      <button class="primary-button" bindtap="runRequestDemo">发起示例请求</button>
+      <button class="jump-button" bindtap="bindViewTap">查看本地日志页</button>
+    </view>
+  </view>
+</scroll-view>

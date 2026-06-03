@@ -1,0 +1,4 @@
+{
+  env: 'dev',
+  fixtureToken: 'multi-platform-fixture',
+}

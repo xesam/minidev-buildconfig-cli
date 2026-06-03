@@ -1,0 +1,5 @@
+{
+  env: 'dev',
+  apiBaseUrl: 'https://override-dev.example.com',
+  fixtureToken: 'override-dev-fixture',
+}

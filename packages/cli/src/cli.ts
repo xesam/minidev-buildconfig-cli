@@ -1,0 +1,98 @@
+#!/usr/bin/env node
+
+import { generateConfig } from './core/generate-config.ts'
+import type { Lang } from './core/detect-platform.ts'
+
+type CliOptions = {
+  env?: string
+  cwd?: string
+  platform?: string
+  miniprogramRoot?: string
+  output?: string
+  lang?: Lang
+}
+
+function printUsage() {
+  console.error('Usage: minidev-buildconfig generate --env <env> [--cwd <path>] [--lang ts|js]')
+}
+
+function parseGenerateArgs(argv: string[]) {
+  const options: CliOptions = {}
+
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index]
+    const value = argv[index + 1]
+
+    if (arg === '--env') {
+      options.env = value
+      index += 1
+      continue
+    }
+
+    if (arg === '--cwd') {
+      options.cwd = value
+      index += 1
+      continue
+    }
+
+    if (arg === '--platform') {
+      options.platform = value
+      index += 1
+      continue
+    }
+
+    if (arg === '--miniprogramRoot') {
+      options.miniprogramRoot = value
+      index += 1
+      continue
+    }
+
+    if (arg === '--output') {
+      options.output = value
+      index += 1
+      continue
+    }
+
+    if (arg === '--lang') {
+      if (value !== 'ts' && value !== 'js') {
+        throw new Error(`Invalid --lang: ${value}. Must be ts or js.`)
+      }
+      options.lang = value
+      index += 1
+      continue
+    }
+
+    throw new Error(`Unknown argument: ${arg}`)
+  }
+
+  if (!options.env) {
+    throw new Error('Missing required option: --env')
+  }
+
+  return options as CliOptions & { env: string }
+}
+
+async function main() {
+  const [, , command, ...rest] = process.argv
+
+  if (command !== 'generate') {
+    printUsage()
+    process.exitCode = 1
+    return
+  }
+
+  try {
+    const options = parseGenerateArgs(rest)
+    const result = await generateConfig(options)
+    console.log(`Generated configs for ${result.env}:`)
+    for (const output of result.outputs) {
+      console.log(`  ${output.configName}: ${output.outputPath}`)
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    console.error(message)
+    process.exitCode = 1
+  }
+}
+
+void main()

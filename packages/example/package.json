@@ -1,0 +1,19 @@
+{
+  "name": "miniprogram-ts-sass-quickstart",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Example WeChat mini program demonstrating minidev-buildconfig-cli multi-environment config generation",
+  "scripts": {
+    "generate:dev": "minidev-buildconfig generate --env dev --cwd .",
+    "generate:stage": "minidev-buildconfig generate --env stage --cwd .",
+    "generate:release": "minidev-buildconfig generate --env release --cwd .",
+    "test": "node --experimental-strip-types --test tests/*.test.js"
+  },
+  "dependencies": {
+    "minidev-buildconfig-cli": "workspace:*"
+  },
+  "devDependencies": {
+    "miniprogram-api-typings": "^2.8.3-1",
+    "typescript": "^5.8.3"
+  }
+}

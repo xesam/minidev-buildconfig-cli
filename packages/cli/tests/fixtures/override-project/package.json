@@ -1,0 +1,8 @@
+{
+  "name": "override-project-fixture",
+  "minidevBuildConfig": {
+    "configDir": "build-configs",
+    "platform": "wechat",
+    "miniprogramRoot": "app-overridden"
+  }
+}

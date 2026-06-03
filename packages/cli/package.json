@@ -1,0 +1,42 @@
+{
+  "name": "minidev-buildconfig-cli",
+  "version": "0.0.1",
+  "description": "CLI tool for generating mini program multi-environment config files",
+  "license": "MIT",
+  "author": "xesam",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xesam/minidev-buildconfig-cli"
+  },
+  "keywords": [
+    "miniprogram",
+    "wechat",
+    "alipay",
+    "douyin",
+    "build-config",
+    "multi-environment",
+    "cli"
+  ],
+  "bin": {
+    "minidev-buildconfig": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepublishOnly": "npm run build",
+    "test": "node --experimental-strip-types --test tests/*.test.js"
+  },
+  "dependencies": {
+    "json5": "^2.2.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.30",
+    "typescript": "^5.8.3"
+  },
+  "files": [
+    "dist/"
+  ]
+}

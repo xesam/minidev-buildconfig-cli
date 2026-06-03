@@ -1,0 +1,6 @@
+{
+  "name": "cli-project-fixture",
+  "minidevBuildConfig": {
+    "configDir": "configs"
+  }
+}

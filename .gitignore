@@ -1,0 +1,7 @@
+\.*
+!.gitignore
+!packages/cli/.gitignore
+!packages/example/.gitignore
+node_modules
+project.private.config.json
+dist/

@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "prepare": "npm -w packages/cli run build",
+    "build": "npm -w packages/cli run build",
+    "test": "npm -w packages/cli run test"
+  }
+}
