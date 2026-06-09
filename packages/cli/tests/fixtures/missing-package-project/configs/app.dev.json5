@@ -1,0 +1,4 @@
+{
+  apiBaseUrl: 'https://missing-package-dev.example.com',
+  fixtureToken: 'missing-package-dev-fixture',
+}

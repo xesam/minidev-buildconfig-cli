@@ -1,0 +1,5 @@
+{
+  env: 'dev',
+  apiBaseUrl: 'https://no-version-dev.example.com',
+  fixtureToken: 'no-version-dev-fixture',
+}

@@ -51,7 +51,7 @@ flowchart LR
 ### 安装
 
 ```bash
-npm install minidev-buildconfig-cli
+npm install minidev-buildconfig-cli@0.0.2
 ```
 
 ### 创建源配置
@@ -79,6 +79,12 @@ configs/
 
 ```bash
 npx minidev-buildconfig generate --env dev
+```
+
+如果需要把项目根 `package.json` 的版本号也注入生成配置，可显式打开：
+
+```bash
+npx minidev-buildconfig generate --env release --use-package-version
 ```
 
 生成产物：
@@ -137,11 +143,22 @@ export default config
 ```
 
 - `env` 字段由 CLI 根据 `--env` 参数自动注入，源配置中无需重复声明
+- 传入 `--use-package-version` 时，`version` 字段由项目根 `package.json.version` 自动注入
 TypeScript 项目：
 ```ts
 const config = { "env": "dev", "apiBaseUrl": "..." } as const
 export type AppConfig = typeof config
 export default config
+```
+
+启用版本注入时：
+
+```ts
+const config = {
+  "env": "release",
+  "version": "0.0.2",
+  "apiBaseUrl": "https://api.example.com"
+} as const
 ```
 
 JavaScript 项目：
@@ -176,6 +193,7 @@ minidev-buildconfig generate --env dev --platform wechat
 | `--miniprogramRoot <path>` | 否 | 显式指定小程序源码根目录，覆盖平台自动识别 |
 | `--output <path>` | 否 | 覆盖默认输出路径 |
 | `--lang <ts\|js>` | 否 | 指定输出语言。默认自动检测：检测到 `app.ts` 则输出 `.ts`，否则输出 `.js` |
+| `--use-package-version` | 否 | 将项目根 `package.json` 的 `version` 注入到每个生成配置的 `version` 字段 |
 
 ## 高级配置
 

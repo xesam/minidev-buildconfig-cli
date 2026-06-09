@@ -10,6 +10,21 @@ const overrideGeneratedFile = path.join(overrideFixtureRoot, 'app-overridden/gen
 const originalOverrideGeneratedContent = fs.existsSync(overrideGeneratedFile)
   ? fs.readFileSync(overrideGeneratedFile, 'utf8')
   : null
+const noVersionFixtureRoot = path.join(__dirname, 'fixtures/no-version-project')
+const noVersionGeneratedFile = path.join(noVersionFixtureRoot, 'miniprogram/generated/app.ts')
+const originalNoVersionGeneratedContent = fs.existsSync(noVersionGeneratedFile)
+  ? fs.readFileSync(noVersionGeneratedFile, 'utf8')
+  : null
+const missingPackageFixtureRoot = path.join(__dirname, 'fixtures/missing-package-project')
+const missingPackageGeneratedFile = path.join(missingPackageFixtureRoot, 'miniprogram/generated/app.ts')
+const originalMissingPackageGeneratedContent = fs.existsSync(missingPackageGeneratedFile)
+  ? fs.readFileSync(missingPackageGeneratedFile, 'utf8')
+  : null
+const invalidPackageFixtureRoot = path.join(__dirname, 'fixtures/invalid-package-project')
+const invalidPackageGeneratedFile = path.join(invalidPackageFixtureRoot, 'miniprogram/generated/app.ts')
+const originalInvalidPackageGeneratedContent = fs.existsSync(invalidPackageGeneratedFile)
+  ? fs.readFileSync(invalidPackageGeneratedFile, 'utf8')
+  : null
 
 function cleanupOverrideGeneratedFile() {
   if (originalOverrideGeneratedContent === null && fs.existsSync(overrideGeneratedFile)) {
@@ -17,20 +32,58 @@ function cleanupOverrideGeneratedFile() {
   }
 }
 
+function cleanupNoVersionGeneratedFile() {
+  if (originalNoVersionGeneratedContent === null && fs.existsSync(noVersionGeneratedFile)) {
+    fs.unlinkSync(noVersionGeneratedFile)
+  }
+}
+
+function cleanupMissingPackageGeneratedFile() {
+  if (originalMissingPackageGeneratedContent === null && fs.existsSync(missingPackageGeneratedFile)) {
+    fs.unlinkSync(missingPackageGeneratedFile)
+  }
+}
+
+function cleanupInvalidPackageGeneratedFile() {
+  if (originalInvalidPackageGeneratedContent === null && fs.existsSync(invalidPackageGeneratedFile)) {
+    fs.unlinkSync(invalidPackageGeneratedFile)
+  }
+}
+
 test.beforeEach(() => {
   cleanupOverrideGeneratedFile()
+  cleanupNoVersionGeneratedFile()
+  cleanupMissingPackageGeneratedFile()
+  cleanupInvalidPackageGeneratedFile()
 })
 
 test.after(() => {
   if (originalOverrideGeneratedContent === null) {
     cleanupOverrideGeneratedFile()
-    return
+  } else {
+    fs.writeFileSync(overrideGeneratedFile, originalOverrideGeneratedContent)
   }
 
-  fs.writeFileSync(overrideGeneratedFile, originalOverrideGeneratedContent)
+  if (originalNoVersionGeneratedContent === null) {
+    cleanupNoVersionGeneratedFile()
+  } else {
+    fs.writeFileSync(noVersionGeneratedFile, originalNoVersionGeneratedContent)
+  }
+
+  if (originalMissingPackageGeneratedContent === null) {
+    cleanupMissingPackageGeneratedFile()
+  } else {
+    fs.writeFileSync(missingPackageGeneratedFile, originalMissingPackageGeneratedContent)
+  }
+
+  if (originalInvalidPackageGeneratedContent === null) {
+    cleanupInvalidPackageGeneratedFile()
+  } else {
+    fs.writeFileSync(invalidPackageGeneratedFile, originalInvalidPackageGeneratedContent)
+  }
 })
 
-test('cli fails with multiple detected platforms without explicit platform', () => {
+test('cli fails with multiple detected platforms without explicit platform', { concurrency: false }, () => {
   const fixtureRoot = path.join(__dirname, 'fixtures/multi-platform-project')
   const result = spawnSync(
     'node',
@@ -46,7 +99,7 @@ test('cli fails with multiple detected platforms without explicit platform', () 
   assert.match(result.stderr, /--platform/)
 })
 
-test('cli uses package.json overrides for config directory and miniprogramRoot', () => {
+test('cli uses package.json overrides for config directory and miniprogramRoot', { concurrency: false }, () => {
   const result = spawnSync(
     'node',
     ['--experimental-strip-types', 'src/cli.ts', 'generate', '--env', 'dev', '--cwd', overrideFixtureRoot],
@@ -63,4 +116,73 @@ test('cli uses package.json overrides for config directory and miniprogramRoot',
   const content = fs.readFileSync(overrideGeneratedFile, 'utf8')
   assert.match(content, /override-dev-fixture/)
   assert.match(content, /https:\/\/override-dev\.example\.com/)
+})
+
+test('cli fails when use-package-version is enabled but package.json has no version', { concurrency: false }, () => {
+  const result = spawnSync(
+    'node',
+    [
+      '--experimental-strip-types',
+      'src/cli.ts',
+      'generate',
+      '--env',
+      'dev',
+      '--use-package-version',
+      '--cwd',
+      noVersionFixtureRoot,
+    ],
+    {
+      cwd: repoRoot,
+      encoding: 'utf8',
+    },
+  )
+
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /package\.json.*version|version.*package\.json/i)
+})
+
+test('cli fails when use-package-version is enabled but package.json is missing', { concurrency: false }, () => {
+  const result = spawnSync(
+    'node',
+    [
+      '--experimental-strip-types',
+      'src/cli.ts',
+      'generate',
+      '--env',
+      'dev',
+      '--use-package-version',
+      '--cwd',
+      missingPackageFixtureRoot,
+    ],
+    {
+      cwd: repoRoot,
+      encoding: 'utf8',
+    },
+  )
+
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /Unable to read package\.json version/)
+})
+
+test('cli fails when use-package-version is enabled but package.json is invalid JSON', { concurrency: false }, () => {
+  const result = spawnSync(
+    'node',
+    [
+      '--experimental-strip-types',
+      'src/cli.ts',
+      'generate',
+      '--env',
+      'dev',
+      '--use-package-version',
+      '--cwd',
+      invalidPackageFixtureRoot,
+    ],
+    {
+      cwd: repoRoot,
+      encoding: 'utf8',
+    },
+  )
+
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /Invalid package\.json: version could not be read/)
 })

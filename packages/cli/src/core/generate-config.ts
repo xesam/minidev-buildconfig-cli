@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 import {
@@ -63,6 +63,38 @@ export type GeneratedOutput = {
   outputPath: string
 }
 
+async function loadPackageVersion(cwd: string) {
+  const packageJsonPath = path.join(cwd, 'package.json')
+  let packageJsonContent: string
+
+  try {
+    packageJsonContent = await readFile(packageJsonPath, 'utf8')
+  } catch (error) {
+    throw new Error(`Unable to read package.json version from ${packageJsonPath}.`)
+  }
+
+  let parsedPackageJson: unknown
+
+  try {
+    parsedPackageJson = JSON.parse(packageJsonContent)
+  } catch (error) {
+    throw new Error(`Invalid package.json: version could not be read from ${packageJsonPath}.`)
+  }
+
+  const version =
+    typeof parsedPackageJson === 'object' &&
+    parsedPackageJson !== null &&
+    'version' in parsedPackageJson
+      ? parsedPackageJson.version
+      : undefined
+
+  if (typeof version !== 'string' || version.trim().length === 0) {
+    throw new Error(`package.json version must be a non-empty string in ${packageJsonPath}.`)
+  }
+
+  return version
+}
+
 export async function generateConfig(options: {
   cwd?: string
   env: string
@@ -70,8 +102,10 @@ export async function generateConfig(options: {
   miniprogramRoot?: string
   output?: string
   lang?: Lang
+  usePackageVersion?: boolean
 }) {
   const cwd = options.cwd ?? process.cwd()
+  const version = options.usePackageVersion ? await loadPackageVersion(cwd) : undefined
   const userConfig = await loadUserConfig(cwd)
   const envConfigs = await loadAllEnvConfigs({
     cwd,
@@ -102,7 +136,10 @@ export async function generateConfig(options: {
   const outputs: GeneratedOutput[] = []
 
   for (const [configName, configData] of Object.entries(envConfigs)) {
-    const configWithEnv = { env: options.env, ...configData }
+    const { version: _ignoredVersion, ...configDataWithoutVersion } = configData
+    const configWithEnv = version
+      ? { env: options.env, version, ...configDataWithoutVersion }
+      : { env: options.env, ...configDataWithoutVersion }
     const { outputFile, outputPath } = resolveNamedOutput({
       cwd,
       miniprogramRoot,

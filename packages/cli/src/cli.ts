@@ -10,6 +10,7 @@ type CliOptions = {
   miniprogramRoot?: string
   output?: string
   lang?: Lang
+  usePackageVersion?: boolean
 }
 
 function printUsage() {
@@ -59,6 +60,11 @@ function parseGenerateArgs(argv: string[]) {
       }
       options.lang = value
       index += 1
+      continue
+    }
+
+    if (arg === '--use-package-version') {
+      options.usePackageVersion = true
       continue
     }
 

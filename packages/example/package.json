@@ -5,6 +5,7 @@
   "description": "Example WeChat mini program demonstrating minidev-buildconfig-cli multi-environment config generation",
   "scripts": {
     "generate:dev": "minidev-buildconfig generate --env dev --cwd .",
+    "generate:dev:version": "minidev-buildconfig generate --env dev --use-package-version --cwd .",
     "generate:stage": "minidev-buildconfig generate --env stage --cwd .",
     "generate:release": "minidev-buildconfig generate --env release --cwd .",
     "test": "node --experimental-strip-types --test tests/*.test.js"

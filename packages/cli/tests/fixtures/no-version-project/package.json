@@ -1,0 +1,6 @@
+{
+  "name": "no-version-project-fixture",
+  "minidevBuildConfig": {
+    "configDir": "configs"
+  }
+}
