@@ -16,6 +16,7 @@ flowchart LR
 
     subgraph Output["生成产物 (generated/)"]
         direction TB
+        C0["buildconfig.ts"]
         C1["api.ts"]
         C2["oss.ts"]
         C3["app.ts"]
@@ -51,7 +52,7 @@ flowchart LR
 ### 安装
 
 ```bash
-npm install minidev-buildconfig-cli@0.0.2
+npm install minidev-buildconfig-cli@0.1.0
 ```
 
 ### 创建源配置
@@ -81,16 +82,17 @@ configs/
 npx minidev-buildconfig generate --env dev
 ```
 
-如果需要把项目根 `package.json` 的版本号也注入生成配置，可显式打开：
+如果需要把项目根 `package.json` 的版本号也注入生成配置，通过 `--pkg` 指定要提取的字段：
 
 ```bash
-npx minidev-buildconfig generate --env release --use-package-version
+npx minidev-buildconfig generate --env release --pkg version
 ```
 
 生成产物：
 
 ```text
 <miniprogramRoot>/generated/
+  buildconfig.ts   ← 包含 env 和可选的 version，项目级元数据的唯一来源
   api.ts
   app.ts
 ```
@@ -98,6 +100,10 @@ npx minidev-buildconfig generate --env release --use-package-version
 ### 业务代码使用
 
 ```ts
+import buildconfig from '../generated/buildconfig'
+// buildconfig.env → 'dev'
+// buildconfig.version → '1.0.0'  (仅当使用 --pkg version 时)
+
 import apiConfig from '../generated/api'
 // apiConfig.apiBaseUrl → 'https://dev-api.example.com'
 ```
@@ -123,7 +129,7 @@ import apiConfig from '../generated/api'
 | `configs/oss.stage.json5` | `oss` | `stage` | `generated/oss.ts` |
 | `configs/app.release.json5` | `app` | `release` | `generated/app.ts` |
 
-CLI 执行 `--env dev` 时自动扫描 `configs/` 下所有 `*.dev.json5` 文件，提取配置名，加载环境配置，注入 `env` 字段，生成对应的 TypeScript 模块。
+CLI 执行 `--env dev` 时自动扫描 `configs/` 下所有 `*.dev.json5` 文件，提取配置名，按命名空间生成 TypeScript 模块。同时生成 `buildconfig.ts` 承载 `env` 和可选的 `version` 等构建级元数据。
 
 ### 语言检测
 
@@ -131,10 +137,11 @@ CLI 自动检测项目语言：检查 `<miniprogramRoot>/app.ts` 存在则输出
 
 ### 生成文件契约
 
+**buildconfig.ts**（始终生成，承载构建级元数据）：
+
 ```ts
 const config = {
-  "env": "dev",
-  "apiBaseUrl": "https://dev-api.example.com"
+  "env": "dev"
 } as const
 
 export type AppConfig = typeof config
@@ -142,30 +149,34 @@ export type AppConfig = typeof config
 export default config
 ```
 
-- `env` 字段由 CLI 根据 `--env` 参数自动注入，源配置中无需重复声明
-- 传入 `--use-package-version` 时，`version` 字段由项目根 `package.json.version` 自动注入
-TypeScript 项目：
-```ts
-const config = { "env": "dev", "apiBaseUrl": "..." } as const
-export type AppConfig = typeof config
-export default config
-```
-
-启用版本注入时：
+传入 `--pkg version` 时，额外包含项目根 `package.json` 的版本号：
 
 ```ts
 const config = {
   "env": "release",
-  "version": "0.0.2",
-  "apiBaseUrl": "https://api.example.com"
+  "version": "0.1.0"
 } as const
 ```
 
-JavaScript 项目：
+- `env` — 来自 CLI 必选参数 `--env`
+- `version` — 仅在使用 `--pkg version` 时注入，读取自项目根 `package.json.version`
+
+**命名空间配置**（如 `api.ts`、`app.ts`），仅包含源 `.json5` 中的字段：
+
+TypeScript：
+```ts
+const config = { "apiBaseUrl": "https://dev-api.example.com" } as const
+export type AppConfig = typeof config
+export default config
+```
+
+JavaScript：
 ```js
-const config = { "env": "dev", "apiBaseUrl": "..." }
+const config = { "apiBaseUrl": "https://dev-api.example.com" }
 module.exports = config
 ```
+
+`env` 和 `version` 仅存在于 `buildconfig.ts` 中，命名空间配置文件不再包含这些字段。需要时从 `buildconfig` 导入即可。
 
 ### 平台自动识别
 
@@ -193,7 +204,7 @@ minidev-buildconfig generate --env dev --platform wechat
 | `--miniprogramRoot <path>` | 否 | 显式指定小程序源码根目录，覆盖平台自动识别 |
 | `--output <path>` | 否 | 覆盖默认输出路径 |
 | `--lang <ts\|js>` | 否 | 指定输出语言。默认自动检测：检测到 `app.ts` 则输出 `.ts`，否则输出 `.js` |
-| `--use-package-version` | 否 | 将项目根 `package.json` 的 `version` 注入到每个生成配置的 `version` 字段 |
+| `--pkg <fields>` | 否 | 从项目根 `package.json` 提取指定字段（逗号分隔），写入 `buildconfig.ts`。当前支持 `version` |
 
 ## 高级配置
 
@@ -232,6 +243,7 @@ project-root/
   miniprogram/
     app.ts
     generated/
+      buildconfig.ts
       api.ts
       app.ts
   project.config.json
@@ -247,6 +259,7 @@ project-root/
   src/                          ← 支付宝默认 miniprogramRoot
     app.ts
     generated/
+      buildconfig.ts
       api.ts
   mini.project.json
   package.json
@@ -260,6 +273,7 @@ project-root/
     api.dev.json5
   app-overridden/
     generated/
+      buildconfig.ts
       api.ts
   package.json                  ← 配置 minidevBuildConfig
   project.config.json

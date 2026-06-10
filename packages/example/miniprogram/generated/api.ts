@@ -1,5 +1,4 @@
 const config = {
-  "env": "release",
   "apiBaseUrl": "https://api.example.com"
 } as const
 

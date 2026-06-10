@@ -1,6 +1,6 @@
 {
   "name": "minidev-buildconfig-cli",
-  "version": "0.0.2",
+  "version": "0.1.0",
   "description": "CLI tool for generating mini program multi-environment config files",
   "license": "MIT",
   "author": "xesam",
@@ -26,7 +26,8 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "test": "node --experimental-strip-types --test tests/*.test.js"
+    "test": "node --experimental-strip-types --test tests/*.test.js",
+    "prepack": "cp ../../README.md ."
   },
   "dependencies": {
     "json5": "^2.2.3"
@@ -36,6 +37,7 @@
     "typescript": "^5.8.3"
   },
   "files": [
-    "dist/"
+    "dist/",
+    "README.md"
   ]
 }
