@@ -127,7 +127,7 @@ test('cli fails when use-package-version is enabled but package.json has no vers
       'generate',
       '--env',
       'dev',
-      '--use-package-version',
+      '--pkg', 'version',
       '--cwd',
       noVersionFixtureRoot,
     ],
@@ -150,7 +150,7 @@ test('cli fails when use-package-version is enabled but package.json is missing'
       'generate',
       '--env',
       'dev',
-      '--use-package-version',
+      '--pkg', 'version',
       '--cwd',
       missingPackageFixtureRoot,
     ],
@@ -161,7 +161,7 @@ test('cli fails when use-package-version is enabled but package.json is missing'
   )
 
   assert.notEqual(result.status, 0)
-  assert.match(result.stderr, /Unable to read package\.json version/)
+  assert.match(result.stderr, /package\.json.*version|version.*package\.json/i)
 })
 
 test('cli fails when use-package-version is enabled but package.json is invalid JSON', { concurrency: false }, () => {
@@ -173,7 +173,7 @@ test('cli fails when use-package-version is enabled but package.json is invalid 
       'generate',
       '--env',
       'dev',
-      '--use-package-version',
+      '--pkg', 'version',
       '--cwd',
       invalidPackageFixtureRoot,
     ],
@@ -184,5 +184,5 @@ test('cli fails when use-package-version is enabled but package.json is invalid 
   )
 
   assert.notEqual(result.status, 0)
-  assert.match(result.stderr, /Invalid package\.json: version could not be read/)
+  assert.match(result.stderr, /package\.json.*version|version.*package\.json/i)
 })

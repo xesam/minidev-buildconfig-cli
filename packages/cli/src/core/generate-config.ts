@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 import {
@@ -10,7 +10,7 @@ import {
 } from './detect-platform.ts'
 import { loadAllEnvConfigs } from './load-env-config.ts'
 import { loadUserConfig } from './load-user-config.ts'
-import { resolveNamedOutput } from './resolve-output.ts'
+import { resolveBuildConfigOutput, resolveNamedOutput } from './resolve-output.ts'
 
 function renderTsModule(config: Record<string, unknown>) {
   return `const config = ${JSON.stringify(config, null, 2)} as const
@@ -63,36 +63,31 @@ export type GeneratedOutput = {
   outputPath: string
 }
 
-async function loadPackageVersion(cwd: string) {
-  const packageJsonPath = path.join(cwd, 'package.json')
-  let packageJsonContent: string
+const KNOWN_PKG_FIELDS = ['version'] as const
 
-  try {
-    packageJsonContent = await readFile(packageJsonPath, 'utf8')
-  } catch (error) {
-    throw new Error(`Unable to read package.json version from ${packageJsonPath}.`)
+async function generateBuildConfig(options: {
+  cwd: string
+  env: string
+  miniprogramRoot: string
+  lang: Lang
+  version?: string
+}) {
+  const buildConfig: Record<string, unknown> = { env: options.env }
+  if (options.version !== undefined) {
+    buildConfig.version = options.version
   }
 
-  let parsedPackageJson: unknown
+  const { outputFile, outputPath } = resolveBuildConfigOutput({
+    cwd: options.cwd,
+    miniprogramRoot: options.miniprogramRoot,
+    lang: options.lang,
+  })
+  const content = renderConfigModule(buildConfig, options.lang)
 
-  try {
-    parsedPackageJson = JSON.parse(packageJsonContent)
-  } catch (error) {
-    throw new Error(`Invalid package.json: version could not be read from ${packageJsonPath}.`)
-  }
+  await mkdir(path.dirname(outputPath), { recursive: true })
+  await writeFile(outputPath, content)
 
-  const version =
-    typeof parsedPackageJson === 'object' &&
-    parsedPackageJson !== null &&
-    'version' in parsedPackageJson
-      ? parsedPackageJson.version
-      : undefined
-
-  if (typeof version !== 'string' || version.trim().length === 0) {
-    throw new Error(`package.json version must be a non-empty string in ${packageJsonPath}.`)
-  }
-
-  return version
+  return { configName: 'buildconfig', outputFile, outputPath }
 }
 
 export async function generateConfig(options: {
@@ -102,10 +97,9 @@ export async function generateConfig(options: {
   miniprogramRoot?: string
   output?: string
   lang?: Lang
-  usePackageVersion?: boolean
+  pkgFields?: string[]
 }) {
   const cwd = options.cwd ?? process.cwd()
-  const version = options.usePackageVersion ? await loadPackageVersion(cwd) : undefined
   const userConfig = await loadUserConfig(cwd)
   const envConfigs = await loadAllEnvConfigs({
     cwd,
@@ -135,18 +129,40 @@ export async function generateConfig(options: {
 
   const outputs: GeneratedOutput[] = []
 
+  const pkgFields = options.pkgFields ?? []
+  for (const field of pkgFields) {
+    if (!(KNOWN_PKG_FIELDS as readonly string[]).includes(field)) {
+      throw new Error(`Unknown --pkg field: ${field}. Supported: ${KNOWN_PKG_FIELDS.join(', ')}`)
+    }
+  }
+
+  let pkgVersion: string | undefined
+  if (pkgFields.includes('version')) {
+    pkgVersion = userConfig.packageVersion
+    if (pkgVersion === undefined || pkgVersion.trim().length === 0) {
+      throw new Error(`package.json version must be a non-empty string in ${path.join(cwd, 'package.json')}.`)
+    }
+  }
+
+  const buildOutput = await generateBuildConfig({
+    cwd,
+    env: options.env,
+    miniprogramRoot,
+    lang,
+    version: pkgVersion,
+  })
+  outputs.push(buildOutput)
+
+  // Strip env and version from namespace configs — they belong exclusively in buildconfig.ts
   for (const [configName, configData] of Object.entries(envConfigs)) {
-    const { version: _ignoredVersion, ...configDataWithoutVersion } = configData
-    const configWithEnv = version
-      ? { env: options.env, version, ...configDataWithoutVersion }
-      : { env: options.env, ...configDataWithoutVersion }
+    const { env: _, version: __, ...namespaceConfig } = configData
     const { outputFile, outputPath } = resolveNamedOutput({
       cwd,
       miniprogramRoot,
       configName,
       lang,
     })
-    const content = renderConfigModule(configWithEnv, lang)
+    const content = renderConfigModule(namespaceConfig, lang)
 
     await mkdir(path.dirname(outputPath), { recursive: true })
     await writeFile(outputPath, content)

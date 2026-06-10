@@ -8,9 +8,20 @@ export type UserConfig = {
   platform: string | undefined
   miniprogramRoot: string | undefined
   lang: Lang | undefined
+  packageVersion: string | undefined
 }
 
-function readOptionalString(source: Record<string, unknown>, key: keyof UserConfig) {
+function emptyUserConfig(): UserConfig {
+  return {
+    configDir: undefined,
+    platform: undefined,
+    miniprogramRoot: undefined,
+    lang: undefined,
+    packageVersion: undefined,
+  }
+}
+
+function readOptionalString(source: Record<string, unknown>, key: string) {
   const value = source[key]
   return typeof value === 'string' ? value : undefined
 }
@@ -28,19 +39,20 @@ export async function loadUserConfig(cwd: string): Promise<UserConfig> {
         : undefined
 
     if (errorCode === 'ENOENT') {
-      return {
-        configDir: undefined,
-        platform: undefined,
-        miniprogramRoot: undefined,
-        lang: undefined,
-      }
+      return emptyUserConfig()
     }
 
     throw error
   }
 
-  const packageJson = JSON.parse(packageJsonContent) as {
-    minidevBuildConfig?: Record<string, unknown>
+  let packageJson: { minidevBuildConfig?: Record<string, unknown>; version?: unknown }
+  try {
+    packageJson = JSON.parse(packageJsonContent) as {
+      minidevBuildConfig?: Record<string, unknown>
+      version?: unknown
+    }
+  } catch {
+    return emptyUserConfig()
   }
   const rawConfig = packageJson.minidevBuildConfig ?? {}
 
@@ -52,5 +64,6 @@ export async function loadUserConfig(cwd: string): Promise<UserConfig> {
     platform: readOptionalString(rawConfig, 'platform'),
     miniprogramRoot: readOptionalString(rawConfig, 'miniprogramRoot'),
     lang,
+    packageVersion: typeof packageJson.version === 'string' ? packageJson.version : undefined,
   }
 }

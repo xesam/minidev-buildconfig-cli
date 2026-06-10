@@ -10,11 +10,11 @@ type CliOptions = {
   miniprogramRoot?: string
   output?: string
   lang?: Lang
-  usePackageVersion?: boolean
+  pkgFields?: string[]
 }
 
 function printUsage() {
-  console.error('Usage: minidev-buildconfig generate --env <env> [--cwd <path>] [--lang ts|js]')
+  console.error('Usage: minidev-buildconfig generate --env <env> [--cwd <path>] [--lang ts|js] [--pkg version,...]')
 }
 
 function parseGenerateArgs(argv: string[]) {
@@ -63,8 +63,9 @@ function parseGenerateArgs(argv: string[]) {
       continue
     }
 
-    if (arg === '--use-package-version') {
-      options.usePackageVersion = true
+    if (arg === '--pkg') {
+      options.pkgFields = value.split(',').map((field) => field.trim()).filter(Boolean)
+      index += 1
       continue
     }
 

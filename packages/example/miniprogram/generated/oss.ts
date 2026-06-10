@@ -1,5 +1,4 @@
 const config = {
-  "env": "release",
   "ossBaseUrl": "https://oss.example.com"
 } as const
 

@@ -7,29 +7,36 @@ const { spawnSync } = require('node:child_process')
 const repoRoot = path.resolve(__dirname, '..')
 const fixtureRoot = path.join(__dirname, 'fixtures/cli-project')
 const generatedFile = path.join(fixtureRoot, 'app/generated/app.ts')
+const buildconfigFile = path.join(fixtureRoot, 'app/generated/buildconfig.ts')
 const originalGeneratedContent = fs.existsSync(generatedFile)
   ? fs.readFileSync(generatedFile, 'utf8')
   : null
+const originalBuildConfigContent = fs.existsSync(buildconfigFile)
+  ? fs.readFileSync(buildconfigFile, 'utf8')
+  : null
 
-function resetGeneratedFile() {
+function resetGeneratedFiles() {
   if (originalGeneratedContent === null) {
-    if (fs.existsSync(generatedFile)) {
-      fs.unlinkSync(generatedFile)
-    }
-    return
+    if (fs.existsSync(generatedFile)) fs.unlinkSync(generatedFile)
+  } else {
+    fs.writeFileSync(generatedFile, originalGeneratedContent)
   }
 
-  fs.writeFileSync(generatedFile, originalGeneratedContent)
+  if (originalBuildConfigContent === null) {
+    if (fs.existsSync(buildconfigFile)) fs.unlinkSync(buildconfigFile)
+  } else {
+    fs.writeFileSync(buildconfigFile, originalBuildConfigContent)
+  }
 }
 
-function readGeneratedConfig() {
-  const content = fs.readFileSync(generatedFile, 'utf8')
+function readConfigFromFile(filePath) {
+  const content = fs.readFileSync(filePath, 'utf8')
   const startMarker = 'const config = '
   const start = content.indexOf(startMarker)
-  assert.ok(start >= 0, 'generated file should contain a config declaration')
+  assert.ok(start >= 0, `${filePath} should contain a config declaration`)
 
   const payloadStart = content.indexOf('{', start + startMarker.length)
-  assert.ok(payloadStart >= 0, 'generated file should contain a config object')
+  assert.ok(payloadStart >= 0, `${filePath} should contain a config object`)
 
   let depth = 0
   let inString = false
@@ -67,18 +74,18 @@ function readGeneratedConfig() {
     }
   }
 
-  assert.fail('generated file should contain a complete config object')
+  assert.fail(`${filePath} should contain a complete config object`)
 }
 
 test.beforeEach(() => {
-  resetGeneratedFile()
+  resetGeneratedFiles()
 })
 
 test.after(() => {
-  resetGeneratedFile()
+  resetGeneratedFiles()
 })
 
-test('cli generates config.ts for detected wechat project', { concurrency: false }, () => {
+test('cli generates configs for detected wechat project', { concurrency: false }, () => {
   const result = spawnSync(
     'node',
     ['--experimental-strip-types', 'src/cli.ts', 'generate', '--env', 'dev', '--cwd', fixtureRoot],
@@ -90,11 +97,16 @@ test('cli generates config.ts for detected wechat project', { concurrency: false
 
   assert.equal(result.status, 0, result.stderr || result.stdout)
   assert.equal(fs.existsSync(generatedFile), true)
+  assert.equal(fs.existsSync(buildconfigFile), true)
 
-  const config = readGeneratedConfig()
-  assert.equal(config.env, 'dev')
-  assert.equal(config.fixtureToken, 'cli-dev-fixture')
-  assert.equal(config.apiBaseUrl, 'https://dev-api.example.com')
+  const buildConfig = readConfigFromFile(buildconfigFile)
+  assert.equal(buildConfig.env, 'dev')
+  assert.equal(Object.hasOwn(buildConfig, 'version'), false)
+
+  const appConfig = readConfigFromFile(generatedFile)
+  assert.equal(Object.hasOwn(appConfig, 'env'), false)
+  assert.equal(appConfig.fixtureToken, 'cli-dev-fixture')
+  assert.equal(appConfig.apiBaseUrl, 'https://dev-api.example.com')
 })
 
 test('cli does not inject version by default', { concurrency: false }, () => {
@@ -109,11 +121,12 @@ test('cli does not inject version by default', { concurrency: false }, () => {
 
   assert.equal(result.status, 0, result.stderr || result.stdout)
 
-  const config = readGeneratedConfig()
-  assert.equal(Object.hasOwn(config, 'version'), false)
+  const buildConfig = readConfigFromFile(buildconfigFile)
+  assert.equal(buildConfig.env, 'dev')
+  assert.equal(Object.hasOwn(buildConfig, 'version'), false)
 })
 
-test('cli injects version when use-package-version is enabled', { concurrency: false }, () => {
+test('cli injects version when --pkg version is passed', { concurrency: false }, () => {
   const result = spawnSync(
     'node',
     [
@@ -122,7 +135,8 @@ test('cli injects version when use-package-version is enabled', { concurrency: f
       'generate',
       '--env',
       'dev',
-      '--use-package-version',
+      '--pkg',
+      'version',
       '--cwd',
       fixtureRoot,
     ],
@@ -134,6 +148,7 @@ test('cli injects version when use-package-version is enabled', { concurrency: f
 
   assert.equal(result.status, 0, result.stderr || result.stdout)
 
-  const config = readGeneratedConfig()
-  assert.equal(config.version, '1.2.3')
+  const buildConfig = readConfigFromFile(buildconfigFile)
+  assert.equal(buildConfig.env, 'dev')
+  assert.equal(buildConfig.version, '1.2.3')
 })

@@ -20,6 +20,14 @@ export function resolveOutput(options: {
   }
 }
 
+export function resolveBuildConfigOutput(options: {
+  cwd: string
+  miniprogramRoot: string
+  lang?: 'ts' | 'js'
+}) {
+  return resolveNamedOutput({ ...options, configName: 'buildconfig' })
+}
+
 export function resolveNamedOutput(options: {
   cwd: string
   miniprogramRoot: string
