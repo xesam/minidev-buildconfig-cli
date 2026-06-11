@@ -52,7 +52,7 @@ flowchart LR
 ### 安装
 
 ```bash
-npm install minidev-buildconfig-cli@0.1.0
+npm install minidev-buildconfig-cli@0.1.1
 ```
 
 ### 创建源配置
@@ -305,6 +305,25 @@ minidev-buildconfig generate --env dev --platform wechat
 
 ```json
 { "minidevBuildConfig": { "miniprogramRoot": "miniprogram" } }
+```
+
+### 版本号读取优先级
+
+使用 `--pkg version` 时，版本号读取优先级为：
+
+1. `minidevBuildConfig.miniprogramPackagePath`（显式配置）
+2. `miniprogramRoot/package.json`（自动检测）
+3. 项目根 `package.json`（回退）
+
+如果小程序代码有独立的 `package.json`，建议设置 `miniprogramPackagePath` 指向它，以获得更精确的版本管理：
+
+```json
+{
+  "minidevBuildConfig": {
+    "miniprogramRoot": "miniprogram",
+    "miniprogramPackagePath": "miniprogram/package.json"
+  }
+}
 ```
 
 ## 设计理念：为什么用 Generated Config 而不是环境文件替换

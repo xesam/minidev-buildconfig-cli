@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "description": "Example WeChat mini program demonstrating minidev-buildconfig-cli multi-environment config generation",
+  "minidevBuildConfig": {
+    "miniprogramPackagePath": "miniprogram/package.json"
+  },
   "scripts": {
     "generate:dev": "minidev-buildconfig generate --env dev --cwd .",
     "generate:dev:version": "minidev-buildconfig generate --env dev --pkg version --cwd .",

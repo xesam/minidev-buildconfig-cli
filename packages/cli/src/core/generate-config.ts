@@ -9,7 +9,7 @@ import {
   type PlatformId,
 } from './detect-platform.ts'
 import { loadAllEnvConfigs } from './load-env-config.ts'
-import { loadUserConfig } from './load-user-config.ts'
+import { loadUserConfig, loadMiniprogramPackageVersion } from './load-user-config.ts'
 import { resolveBuildConfigOutput, resolveNamedOutput } from './resolve-output.ts'
 
 function renderTsModule(config: Record<string, unknown>) {
@@ -138,9 +138,18 @@ export async function generateConfig(options: {
 
   let pkgVersion: string | undefined
   if (pkgFields.includes('version')) {
-    pkgVersion = userConfig.packageVersion
+    // Priority: miniprogramPackagePath > miniprogramRoot/package.json > root package.json
+    if (userConfig.miniprogramPackagePath) {
+      pkgVersion = await loadMiniprogramPackageVersion(userConfig.miniprogramPackagePath)
+    } else if (miniprogramRoot) {
+      const miniPkgPath = path.join(cwd, miniprogramRoot, 'package.json')
+      pkgVersion = await loadMiniprogramPackageVersion(miniPkgPath)
+    }
+    if (pkgVersion === undefined) {
+      pkgVersion = userConfig.packageVersion
+    }
     if (pkgVersion === undefined || pkgVersion.trim().length === 0) {
-      throw new Error(`package.json version must be a non-empty string in ${path.join(cwd, 'package.json')}.`)
+      throw new Error(`package.json version must be a non-empty string. Set it in root or miniprogramRoot/package.json, or via minidevBuildConfig.miniprogramPackagePath.`)
     }
   }
 
