@@ -152,3 +152,33 @@ test('cli injects version when --pkg version is passed', { concurrency: false },
   assert.equal(buildConfig.env, 'dev')
   assert.equal(buildConfig.version, '1.2.3')
 })
+
+test('cli reads version from miniprogramRoot/package.json when root has no version', { concurrency: false }, () => {
+  const miniFixtureRoot = path.join(__dirname, 'fixtures/miniprogram-package-project')
+  const miniBuildconfigFile = path.join(miniFixtureRoot, 'miniprogram/generated/buildconfig.ts')
+
+  const result = spawnSync(
+    'node',
+    [
+      '--experimental-strip-types',
+      'src/cli.ts',
+      'generate',
+      '--env',
+      'dev',
+      '--pkg',
+      'version',
+      '--cwd',
+      miniFixtureRoot,
+    ],
+    {
+      cwd: repoRoot,
+      encoding: 'utf8',
+    },
+  )
+
+  assert.equal(result.status, 0, result.stderr || result.stdout)
+
+  const buildConfig = readConfigFromFile(miniBuildconfigFile)
+  assert.equal(buildConfig.env, 'dev')
+  assert.equal(buildConfig.version, '2.3.4') // 从 miniprogram/package.json 读取
+})

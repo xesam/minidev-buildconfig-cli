@@ -9,6 +9,7 @@ export type UserConfig = {
   miniprogramRoot: string | undefined
   lang: Lang | undefined
   packageVersion: string | undefined
+  miniprogramPackagePath: string | undefined
 }
 
 function emptyUserConfig(): UserConfig {
@@ -18,6 +19,7 @@ function emptyUserConfig(): UserConfig {
     miniprogramRoot: undefined,
     lang: undefined,
     packageVersion: undefined,
+    miniprogramPackagePath: undefined,
   }
 }
 
@@ -65,5 +67,16 @@ export async function loadUserConfig(cwd: string): Promise<UserConfig> {
     miniprogramRoot: readOptionalString(rawConfig, 'miniprogramRoot'),
     lang,
     packageVersion: typeof packageJson.version === 'string' ? packageJson.version : undefined,
+    miniprogramPackagePath: readOptionalString(rawConfig, 'miniprogramPackagePath'),
+  }
+}
+
+export async function loadMiniprogramPackageVersion(miniprogramPackagePath: string): Promise<string | undefined> {
+  try {
+    const content = await readFile(miniprogramPackagePath, 'utf8')
+    const pkg = JSON.parse(content) as { version?: unknown }
+    return typeof pkg.version === 'string' ? pkg.version : undefined
+  } catch {
+    return undefined
   }
 }
