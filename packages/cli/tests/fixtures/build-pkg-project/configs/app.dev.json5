@@ -1,0 +1,4 @@
+{
+  env: 'dev',
+  fixtureToken: 'build-pkg-dev-fixture',
+}

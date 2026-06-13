@@ -52,7 +52,7 @@ flowchart LR
 ### 安装
 
 ```bash
-npm install minidev-buildconfig-cli@0.1.1
+npm install minidev-buildconfig-cli@0.2.0
 ```
 
 ### 创建源配置
@@ -88,6 +88,22 @@ npx minidev-buildconfig generate --env dev
 npx minidev-buildconfig generate --env release --pkg version
 ```
 
+如果需要注入构建编号（格式 `YYYYMMDD.N`，从中可解析出构建日期和当天构建次数），添加 `--build` 参数：
+
+```bash
+npx minidev-buildconfig generate --env release --build
+```
+
+也可以在 `package.json` 中固化配置，让每次构建都自动生成：
+
+```json
+{
+  "minidevBuildConfig": {
+    "build": true
+  }
+}
+```
+
 生成产物：
 
 ```text
@@ -103,6 +119,7 @@ npx minidev-buildconfig generate --env release --pkg version
 import buildconfig from '../generated/buildconfig'
 // buildconfig.env → 'dev'
 // buildconfig.version → '1.0.0'  (仅当使用 --pkg version 时)
+// buildconfig.build → '20260613.3'  (仅当使用 --build 时，当天第3次构建)
 
 import apiConfig from '../generated/api'
 // apiConfig.apiBaseUrl → 'https://dev-api.example.com'
@@ -129,7 +146,7 @@ import apiConfig from '../generated/api'
 | `configs/oss.stage.json5` | `oss` | `stage` | `generated/oss.ts` |
 | `configs/app.release.json5` | `app` | `release` | `generated/app.ts` |
 
-CLI 执行 `--env dev` 时自动扫描 `configs/` 下所有 `*.dev.json5` 文件，提取配置名，按命名空间生成 TypeScript 模块。同时生成 `buildconfig.ts` 承载 `env` 和可选的 `version` 等构建级元数据。
+CLI 执行 `--env dev` 时自动扫描 `configs/` 下所有 `*.dev.json5` 文件，提取配置名，按命名空间生成 TypeScript 模块。同时生成 `buildconfig.ts` 承载 `env` 和可选的 `version`、`build` 等构建级元数据。
 
 ### 语言检测
 
@@ -149,17 +166,19 @@ export type AppConfig = typeof config
 export default config
 ```
 
-传入 `--pkg version` 时，额外包含项目根 `package.json` 的版本号：
+传入 `--pkg version` 时，额外包含项目根 `package.json` 的版本号；传入 `--build` 时，额外包含构建编号：
 
 ```ts
 const config = {
   "env": "release",
-  "version": "0.1.0"
+  "version": "0.2.0",
+  "build": "20260613.3"
 } as const
 ```
 
 - `env` — 来自 CLI 必选参数 `--env`
 - `version` — 仅在使用 `--pkg version` 时注入，读取自项目根 `package.json.version`
+- `build` — 仅在使用 `--build` 或 `minidevBuildConfig.build: true` 时注入，格式 `YYYYMMDD.N`（N 从已生成的 `buildconfig` 文件中读取并自增，跨日自动重置为 1）
 
 **命名空间配置**（如 `api.ts`、`app.ts`），仅包含源 `.json5` 中的字段：
 
@@ -205,6 +224,7 @@ minidev-buildconfig generate --env dev --platform wechat
 | `--output <path>` | 否 | 覆盖默认输出路径 |
 | `--lang <ts\|js>` | 否 | 指定输出语言。默认自动检测：检测到 `app.ts` 则输出 `.ts`，否则输出 `.js` |
 | `--pkg <fields>` | 否 | 从项目根 `package.json` 提取指定字段（逗号分隔），写入 `buildconfig.ts`。当前支持 `version` |
+| `--build` | 否 | 注入构建编号到 `buildconfig.ts`，格式 `YYYYMMDD.N`（N 每次调用自增，跨日重置）。也可通过 `minidevBuildConfig.build: true` 固化 |
 
 ## 高级配置
 
@@ -228,6 +248,7 @@ minidev-buildconfig generate --env dev --platform wechat
 - `platform` — 预置平台，避免每次指定 `--platform`
 - `miniprogramRoot` — 显式指定 `miniprogramRoot`，跳过自动检测
 - `lang` — 指定输出语言 `"ts"` 或 `"js"`，覆盖自动检测
+- `build` — 设为 `true` 时等同于每次构建都传入 `--build` 参数
 
 优先级：CLI 参数 > `package.json` > 平台自动检测
 

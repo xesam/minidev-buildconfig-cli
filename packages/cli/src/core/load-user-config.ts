@@ -10,6 +10,7 @@ export type UserConfig = {
   lang: Lang | undefined
   packageVersion: string | undefined
   miniprogramPackagePath: string | undefined
+  build: boolean
 }
 
 function emptyUserConfig(): UserConfig {
@@ -20,12 +21,17 @@ function emptyUserConfig(): UserConfig {
     lang: undefined,
     packageVersion: undefined,
     miniprogramPackagePath: undefined,
+    build: false,
   }
 }
 
 function readOptionalString(source: Record<string, unknown>, key: string) {
   const value = source[key]
   return typeof value === 'string' ? value : undefined
+}
+
+function readOptionalBoolean(source: Record<string, unknown>, key: string): boolean {
+  return source[key] === true
 }
 
 export async function loadUserConfig(cwd: string): Promise<UserConfig> {
@@ -68,6 +74,7 @@ export async function loadUserConfig(cwd: string): Promise<UserConfig> {
     lang,
     packageVersion: typeof packageJson.version === 'string' ? packageJson.version : undefined,
     miniprogramPackagePath: readOptionalString(rawConfig, 'miniprogramPackagePath'),
+    build: readOptionalBoolean(rawConfig, 'build'),
   }
 }
 
