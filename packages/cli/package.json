@@ -1,6 +1,6 @@
 {
   "name": "minidev-buildconfig-cli",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "CLI tool for generating mini program multi-environment config files",
   "license": "MIT",
   "author": "xesam",

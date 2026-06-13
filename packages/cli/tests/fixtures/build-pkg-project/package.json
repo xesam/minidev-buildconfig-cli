@@ -1,0 +1,7 @@
+{
+  "name": "build-pkg-project-fixture",
+  "version": "1.0.0",
+  "minidevBuildConfig": {
+    "build": true
+  }
+}

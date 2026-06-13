@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 import {
@@ -63,31 +63,50 @@ export type GeneratedOutput = {
   outputPath: string
 }
 
+async function resolveBuildNumber(existingOutputPath: string): Promise<string> {
+  const now = new Date()
+  const today = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`
+
+  try {
+    const content = await readFile(existingOutputPath, 'utf8')
+    const match = content.match(/"build":\s*"(\d{8})\.(\d+)"/)
+    if (match) {
+      const [, existingDate, existingCount] = match
+      if (existingDate === today) {
+        return `${today}.${Number(existingCount) + 1}`
+      }
+    }
+  } catch {
+    // file does not exist or is unreadable — treat as first build of the day
+  }
+
+  return `${today}.1`
+}
+
 const KNOWN_PKG_FIELDS = ['version'] as const
 
 async function generateBuildConfig(options: {
-  cwd: string
   env: string
-  miniprogramRoot: string
   lang: Lang
+  outputFile: string
+  outputPath: string
   version?: string
+  buildNumber?: string
 }) {
   const buildConfig: Record<string, unknown> = { env: options.env }
   if (options.version !== undefined) {
     buildConfig.version = options.version
   }
+  if (options.buildNumber !== undefined) {
+    buildConfig.build = options.buildNumber
+  }
 
-  const { outputFile, outputPath } = resolveBuildConfigOutput({
-    cwd: options.cwd,
-    miniprogramRoot: options.miniprogramRoot,
-    lang: options.lang,
-  })
   const content = renderConfigModule(buildConfig, options.lang)
 
-  await mkdir(path.dirname(outputPath), { recursive: true })
-  await writeFile(outputPath, content)
+  await mkdir(path.dirname(options.outputPath), { recursive: true })
+  await writeFile(options.outputPath, content)
 
-  return { configName: 'buildconfig', outputFile, outputPath }
+  return { configName: 'buildconfig', outputFile: options.outputFile, outputPath: options.outputPath }
 }
 
 export async function generateConfig(options: {
@@ -98,6 +117,7 @@ export async function generateConfig(options: {
   output?: string
   lang?: Lang
   pkgFields?: string[]
+  build?: boolean
 }) {
   const cwd = options.cwd ?? process.cwd()
   const userConfig = await loadUserConfig(cwd)
@@ -153,12 +173,20 @@ export async function generateConfig(options: {
     }
   }
 
+  const buildEnabled = options.build === true || userConfig.build === true
+  const { outputFile: buildConfigOutputFile, outputPath: buildConfigOutputPath } = resolveBuildConfigOutput({ cwd, miniprogramRoot, lang })
+  let buildNumber: string | undefined
+  if (buildEnabled) {
+    buildNumber = await resolveBuildNumber(buildConfigOutputPath)
+  }
+
   const buildOutput = await generateBuildConfig({
-    cwd,
     env: options.env,
-    miniprogramRoot,
     lang,
+    outputFile: buildConfigOutputFile,
+    outputPath: buildConfigOutputPath,
     version: pkgVersion,
+    buildNumber,
   })
   outputs.push(buildOutput)
 
