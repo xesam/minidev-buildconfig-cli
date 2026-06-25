@@ -52,7 +52,7 @@ flowchart LR
 ### 安装
 
 ```bash
-npm install minidev-buildconfig-cli@0.2.0
+npm install minidev-buildconfig-cli@0.3.0
 ```
 
 ### 创建源配置
@@ -221,7 +221,7 @@ minidev-buildconfig generate --env dev --platform wechat
 | `--cwd <path>` | 否 | 项目根目录，默认为当前目录 |
 | `--platform <id>` | 否 | 平台标识：`wechat` / `alipay` / `tt`。多平台项目冲突时使用 |
 | `--miniprogramRoot <path>` | 否 | 显式指定小程序源码根目录，覆盖平台自动识别 |
-| `--output <path>` | 否 | 覆盖默认输出路径 |
+| `--output <path>` | 否 | 指定输出目录，可重复传入多个（覆盖 `minidevBuildConfig.outputs`）|
 | `--lang <ts\|js>` | 否 | 指定输出语言。默认自动检测：检测到 `app.ts` 则输出 `.ts`，否则输出 `.js` |
 | `--pkg <fields>` | 否 | 从项目根 `package.json` 提取指定字段（逗号分隔），写入 `buildconfig.ts`。当前支持 `version` |
 | `--build` | 否 | 注入构建编号到 `buildconfig.ts`，格式 `YYYYMMDD.N`（N 每次调用自增，跨日重置）。也可通过 `minidevBuildConfig.build: true` 固化 |
@@ -249,8 +249,38 @@ minidev-buildconfig generate --env dev --platform wechat
 - `miniprogramRoot` — 显式指定 `miniprogramRoot`，跳过自动检测
 - `lang` — 指定输出语言 `"ts"` 或 `"js"`，覆盖自动检测
 - `build` — 设为 `true` 时等同于每次构建都传入 `--build` 参数
+- `outputs` — 指定一个或多个输出目录（路径相对项目根目录）。多目录场景下，所有产物同步写入每个目录，内容完全一致。CLI `--output` 优先级更高，会覆盖此配置而非合并
 
 优先级：CLI 参数 > `package.json` > 平台自动检测
+
+### 多输出目录（独立分包场景）
+
+微信小程序独立分包（`"independent": true`）运行时与主包隔离，无法 `require` 主包文件。可通过 `outputs` 将产物同步写入多个目录，让独立分包直接就近导入：
+
+```json
+{
+  "minidevBuildConfig": {
+    "outputs": ["src/generated", "src/subpackages/foo/generated"]
+  }
+}
+```
+
+或通过 CLI 参数指定：
+
+```bash
+minidev-buildconfig generate --env release \
+  --output src/generated \
+  --output src/subpackages/foo/generated
+```
+
+产物：
+
+```text
+src/generated/buildconfig.js                    ← 主包导入
+src/subpackages/foo/generated/buildconfig.js    ← 独立分包导入
+```
+
+同一次运行写入，两个目录内容完全一致。
 
 ### 推荐目录结构
 
