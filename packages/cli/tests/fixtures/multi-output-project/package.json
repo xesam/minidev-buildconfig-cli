@@ -1,0 +1,7 @@
+{
+  "name": "multi-output-fixture",
+  "version": "1.0.0",
+  "minidevBuildConfig": {
+    "outputs": ["src/generated", "sub/generated"]
+  }
+}

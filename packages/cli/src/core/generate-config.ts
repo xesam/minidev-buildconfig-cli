@@ -10,7 +10,6 @@ import {
 } from './detect-platform.ts'
 import { loadAllEnvConfigs } from './load-env-config.ts'
 import { loadUserConfig, loadMiniprogramPackageVersion } from './load-user-config.ts'
-import { resolveBuildConfigOutput, resolveNamedOutput } from './resolve-output.ts'
 
 function renderTsModule(config: Record<string, unknown>) {
   return `const config = ${JSON.stringify(config, null, 2)} as const
@@ -147,7 +146,18 @@ export async function generateConfig(options: {
     userConfig.lang ??
     (await detectLang({ cwd, miniprogramRoot }))
 
-  const outputs: GeneratedOutput[] = []
+  const defaultOutputDir = path.resolve(cwd, miniprogramRoot, 'generated')
+  const rawOutputDirs: string[] = options.output ?? userConfig.outputs ?? [defaultOutputDir]
+
+  const seen = new Set<string>()
+  const outputDirs: string[] = []
+  for (const dir of rawOutputDirs) {
+    const abs = path.resolve(cwd, dir)
+    if (!seen.has(abs)) {
+      seen.add(abs)
+      outputDirs.push(abs)
+    }
+  }
 
   const pkgFields = options.pkgFields ?? []
   for (const field of pkgFields) {
@@ -174,37 +184,45 @@ export async function generateConfig(options: {
   }
 
   const buildEnabled = options.build === true || userConfig.build === true
-  const { outputFile: buildConfigOutputFile, outputPath: buildConfigOutputPath } = resolveBuildConfigOutput({ cwd, miniprogramRoot, lang })
   let buildNumber: string | undefined
-  if (buildEnabled) {
-    buildNumber = await resolveBuildNumber(buildConfigOutputPath)
+  if (buildEnabled && outputDirs.length > 0) {
+    const firstBuildConfigPath = path.join(outputDirs[0], `buildconfig.${lang}`)
+    buildNumber = await resolveBuildNumber(firstBuildConfigPath)
   }
 
-  const buildOutput = await generateBuildConfig({
-    env: options.env,
-    lang,
-    outputFile: buildConfigOutputFile,
-    outputPath: buildConfigOutputPath,
-    version: pkgVersion,
-    buildNumber,
-  })
-  outputs.push(buildOutput)
+  const outputs: GeneratedOutput[] = []
 
-  // Strip env and version from namespace configs — they belong exclusively in buildconfig.ts
-  for (const [configName, configData] of Object.entries(envConfigs)) {
-    const { env: _, version: __, ...namespaceConfig } = configData
-    const { outputFile, outputPath } = resolveNamedOutput({
-      cwd,
-      miniprogramRoot,
-      configName,
+  for (const outputDir of outputDirs) {
+    const buildConfigOutputPath = path.join(outputDir, `buildconfig.${lang}`)
+    const buildConfigOutputFile = path.relative(cwd, buildConfigOutputPath).replace(/\\/g, '/')
+
+    const buildOutput = await generateBuildConfig({
+      env: options.env,
       lang,
+      outputFile: buildConfigOutputFile,
+      outputPath: buildConfigOutputPath,
+      version: pkgVersion,
+      buildNumber,
     })
-    const content = renderConfigModule(namespaceConfig, lang)
 
-    await mkdir(path.dirname(outputPath), { recursive: true })
-    await writeFile(outputPath, content)
+    if (outputDir === outputDirs[0]) {
+      outputs.push(buildOutput)
+    }
 
-    outputs.push({ configName, outputFile, outputPath })
+    // Strip env and version from namespace configs — they belong exclusively in buildconfig.ts
+    for (const [configName, configData] of Object.entries(envConfigs)) {
+      const { env: _, version: __, ...namespaceConfig } = configData
+      const outputPath = path.join(outputDir, `${configName}.${lang}`)
+      const outputFile = path.relative(cwd, outputPath).replace(/\\/g, '/')
+      const content = renderConfigModule(namespaceConfig, lang)
+
+      await mkdir(outputDir, { recursive: true })
+      await writeFile(outputPath, content)
+
+      if (outputDir === outputDirs[0]) {
+        outputs.push({ configName, outputFile, outputPath })
+      }
+    }
   }
 
   return {
@@ -214,5 +232,6 @@ export async function generateConfig(options: {
     miniprogramRoot,
     lang,
     outputs,
+    outputDirs,
   }
 }
