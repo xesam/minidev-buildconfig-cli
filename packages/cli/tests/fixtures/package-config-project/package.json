@@ -2,6 +2,7 @@
   "name": "fixture-project",
   "minidevBuildConfig": {
     "configDir": "build-configs",
-    "platform": "wechat"
+    "platform": "wechat",
+    "outputs": ["src/generated", "src/sub/generated"]
   }
 }
