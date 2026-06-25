@@ -8,14 +8,14 @@ type CliOptions = {
   cwd?: string
   platform?: string
   miniprogramRoot?: string
-  output?: string
+  output?: string[]
   lang?: Lang
   pkgFields?: string[]
   build?: boolean
 }
 
 function printUsage() {
-  console.error('Usage: minidev-buildconfig generate --env <env> [--cwd <path>] [--lang ts|js] [--pkg version,...] [--build]')
+  console.error('Usage: minidev-buildconfig generate --env <env> [--cwd <path>] [--lang ts|js] [--pkg version,...] [--build] [--output <path> ...]')
 }
 
 function parseGenerateArgs(argv: string[]) {
@@ -50,7 +50,11 @@ function parseGenerateArgs(argv: string[]) {
     }
 
     if (arg === '--output') {
-      options.output = value
+      if (!value || value.startsWith('--')) {
+        throw new Error('--output requires a path argument')
+      }
+      if (!options.output) options.output = []
+      options.output.push(value)
       index += 1
       continue
     }

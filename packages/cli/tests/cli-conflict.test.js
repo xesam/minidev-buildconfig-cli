@@ -186,3 +186,14 @@ test('cli fails when use-package-version is enabled but package.json is invalid 
   assert.notEqual(result.status, 0)
   assert.match(result.stderr, /package\.json.*version|version.*package\.json/i)
 })
+
+test('--output flag missing value throws clear error', () => {
+  const result = spawnSync(
+    'node',
+    ['--experimental-strip-types', 'src/cli.ts', 'generate', '--env', 'dev', '--output', '--cwd', '/tmp'],
+    { cwd: repoRoot, encoding: 'utf8' },
+  )
+
+  assert.equal(result.status, 1)
+  assert.ok(result.stderr.includes('--output requires a path argument'), result.stderr)
+})
