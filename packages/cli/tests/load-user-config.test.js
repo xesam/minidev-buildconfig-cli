@@ -33,3 +33,20 @@ test('loadMiniprogramPackageVersion returns undefined for non-existent file', as
 
   assert.equal(version, undefined)
 })
+
+test('loads outputs array from minidevBuildConfig', async () => {
+  const { loadUserConfig } = await import('../src/core/load-user-config.ts')
+  const cwd = path.join(process.cwd(), 'tests/fixtures/package-config-project')
+  const result = await loadUserConfig(cwd)
+
+  assert.deepEqual(result.outputs, ['src/generated', 'src/sub/generated'])
+})
+
+test('outputs is undefined when not set in minidevBuildConfig', async () => {
+  const { loadUserConfig } = await import('../src/core/load-user-config.ts')
+  // cli-project has no outputs field
+  const cwd = path.join(process.cwd(), 'tests/fixtures/cli-project')
+  const result = await loadUserConfig(cwd)
+
+  assert.equal(result.outputs, undefined)
+})

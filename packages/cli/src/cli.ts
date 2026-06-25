@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import path from 'node:path'
 import { generateConfig } from './core/generate-config.ts'
 import type { Lang } from './core/detect-platform.ts'
 
@@ -8,14 +9,14 @@ type CliOptions = {
   cwd?: string
   platform?: string
   miniprogramRoot?: string
-  output?: string
+  output?: string[]
   lang?: Lang
   pkgFields?: string[]
   build?: boolean
 }
 
 function printUsage() {
-  console.error('Usage: minidev-buildconfig generate --env <env> [--cwd <path>] [--lang ts|js] [--pkg version,...] [--build]')
+  console.error('Usage: minidev-buildconfig generate --env <env> [--cwd <path>] [--lang ts|js] [--pkg version,...] [--build] [--output <path> ...]')
 }
 
 function parseGenerateArgs(argv: string[]) {
@@ -50,7 +51,11 @@ function parseGenerateArgs(argv: string[]) {
     }
 
     if (arg === '--output') {
-      options.output = value
+      if (!value || value.startsWith('--')) {
+        throw new Error('--output requires a path argument')
+      }
+      if (!options.output) options.output = []
+      options.output.push(value)
       index += 1
       continue
     }
@@ -98,8 +103,14 @@ async function main() {
     const options = parseGenerateArgs(rest)
     const result = await generateConfig(options)
     console.log(`Generated configs for ${result.env}:`)
-    for (const output of result.outputs) {
-      console.log(`  ${output.configName}: ${output.outputPath}`)
+    if (result.outputDirs.length === 1) {
+      for (const output of result.outputs) {
+        console.log(`  ${output.configName}: ${output.outputPath}`)
+      }
+    } else {
+      for (const dir of result.outputDirs) {
+        console.log(`  ${path.relative(result.cwd, dir)}`)
+      }
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
