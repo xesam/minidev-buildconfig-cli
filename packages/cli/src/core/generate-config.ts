@@ -114,7 +114,7 @@ export async function generateConfig(options: {
   env: string
   platform?: string
   miniprogramRoot?: string
-  output?: string
+  output?: string[]
   lang?: Lang
   pkgFields?: string[]
   build?: boolean
