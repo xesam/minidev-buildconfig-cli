@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import path from 'node:path'
 import { generateConfig } from './core/generate-config.ts'
 import type { Lang } from './core/detect-platform.ts'
 
@@ -102,8 +103,14 @@ async function main() {
     const options = parseGenerateArgs(rest)
     const result = await generateConfig(options)
     console.log(`Generated configs for ${result.env}:`)
-    for (const output of result.outputs) {
-      console.log(`  ${output.configName}: ${output.outputPath}`)
+    if (result.outputDirs.length === 1) {
+      for (const output of result.outputs) {
+        console.log(`  ${output.configName}: ${output.outputPath}`)
+      }
+    } else {
+      for (const dir of result.outputDirs) {
+        console.log(`  ${path.relative(result.cwd, dir)}`)
+      }
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
