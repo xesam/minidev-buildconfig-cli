@@ -33,7 +33,7 @@ flowchart LR
     Output --> App
 ```
 
-## 背景与目标
+## 1. 背景与目标
 
 小程序项目通常需要多套环境（dev / stage / release），但微信、支付宝、抖音开发者工具采用**直接上传**流程，没有 webpack/vite 等构建环节，无法通过传统的构建时变量替换来处理环境差异。
 
@@ -47,15 +47,15 @@ flowchart LR
 - 发布包中**只存在当前环境配置**，其他环境地址不会进入编译产物
 - 兼容各平台 IDE 直接上传流程，不依赖额外构建工具链
 
-## 快速开始
+## 2. 快速开始
 
-### 安装
+### 2.1 安装
 
 ```bash
 npm install minidev-buildconfig-cli@0.3.0
 ```
 
-### 创建源配置
+### 2.2 创建源配置
 
 在项目根目录下按 `configs/<name>.<env>.json5` 命名规则创建配置文件：
 
@@ -76,7 +76,7 @@ configs/
 }
 ```
 
-### 生成运行时配置
+### 2.3 生成运行时配置
 
 ```bash
 npx minidev-buildconfig generate --env dev
@@ -113,7 +113,7 @@ npx minidev-buildconfig generate --env release --build
   app.ts
 ```
 
-### 业务代码使用
+### 2.4 业务代码使用
 
 ```ts
 import buildconfig from '../generated/buildconfig'
@@ -136,9 +136,9 @@ import apiConfig from '../generated/api'
 }
 ```
 
-## 工作原理
+## 3. 工作原理
 
-### 命名规则
+### 3.1 命名规则
 
 | 源文件 | 配置名 | 环境 | 生成文件 |
 |---|---|---|---|
@@ -148,11 +148,11 @@ import apiConfig from '../generated/api'
 
 CLI 执行 `--env dev` 时自动扫描 `configs/` 下所有 `*.dev.json5` 文件，提取配置名，按命名空间生成 TypeScript 模块。同时生成 `buildconfig.ts` 承载 `env` 和可选的 `version`、`build` 等构建级元数据。
 
-### 语言检测
+### 3.2 语言检测
 
 CLI 自动检测项目语言：检查 `<miniprogramRoot>/app.ts` 存在则输出 TypeScript，否则输出 JavaScript。也可通过 `--lang` 参数或 `minidevBuildConfig.lang` 显式指定。
 
-### 生成文件契约
+### 3.3 生成文件契约
 
 **buildconfig.ts**（始终生成，承载构建级元数据）：
 
@@ -197,7 +197,7 @@ module.exports = config
 
 `env` 和 `version` 仅存在于 `buildconfig.ts` 中，命名空间配置文件不再包含这些字段。需要时从 `buildconfig` 导入即可。
 
-### 平台自动识别
+### 3.4 平台自动识别
 
 CLI 按以下顺序自动检测小程序平台：
 
@@ -213,7 +213,7 @@ CLI 按以下顺序自动检测小程序平台：
 minidev-buildconfig generate --env dev --platform wechat
 ```
 
-## CLI 参数
+## 4. CLI 参数
 
 | 参数 | 必需 | 说明 |
 |---|---|---|
@@ -226,9 +226,9 @@ minidev-buildconfig generate --env dev --platform wechat
 | `--pkg <fields>` | 否 | 从项目根 `package.json` 提取指定字段（逗号分隔），写入 `buildconfig.ts`。当前支持 `version` |
 | `--build` | 否 | 注入构建编号到 `buildconfig.ts`，格式 `YYYYMMDD.N`（N 每次调用自增，跨日重置）。也可通过 `minidevBuildConfig.build: true` 固化 |
 
-## 高级配置
+## 5. 高级配置
 
-### package.json 覆盖
+### 5.1 package.json 覆盖
 
 当默认约定不满足时，可在 `package.json` 中配置 `minidevBuildConfig`：
 
@@ -253,7 +253,7 @@ minidev-buildconfig generate --env dev --platform wechat
 
 优先级：CLI 参数 > `package.json` > 平台自动检测
 
-### 多输出目录（独立分包场景）
+### 5.2 多输出目录（独立分包场景）
 
 微信小程序独立分包（`"independent": true`）运行时与主包隔离，无法 `require` 主包文件。可通过 `outputs` 将产物同步写入多个目录，让独立分包直接就近导入：
 
@@ -282,7 +282,7 @@ src/subpackages/foo/generated/buildconfig.js    ← 独立分包导入
 
 同一次运行写入，两个目录内容完全一致。
 
-### 推荐目录结构
+### 5.3 推荐目录结构
 
 **微信项目：**
 
@@ -330,9 +330,9 @@ project-root/
   project.config.json
 ```
 
-## 常见问题
+## 6. 常见问题
 
-### 找不到配置文件
+### 6.1 找不到配置文件
 
 确保配置文件名符合 `<name>.<env>.json5` 格式（如 `api.dev.json5`），而非 `dev.json` 或 `dev.json5`。
 
@@ -342,7 +342,7 @@ project-root/
 { "minidevBuildConfig": { "configDir": "build-configs" } }
 ```
 
-### 检测到多个平台
+### 6.2 检测到多个平台
 
 仓库同时存在微信、支付宝或抖音的平台配置文件时，需要显式指定平台：
 
@@ -350,7 +350,7 @@ project-root/
 minidev-buildconfig generate --env dev --platform wechat
 ```
 
-### 找不到 miniprogramRoot
+### 6.3 找不到 miniprogramRoot
 
 平台配置文件不存在或缺少 `miniprogramRoot` 字段时，在 `package.json` 中显式指定：
 
@@ -358,7 +358,7 @@ minidev-buildconfig generate --env dev --platform wechat
 { "minidevBuildConfig": { "miniprogramRoot": "miniprogram" } }
 ```
 
-### 版本号读取优先级
+### 6.4 版本号读取优先级
 
 使用 `--pkg version` 时，版本号读取优先级为：
 
@@ -377,7 +377,7 @@ minidev-buildconfig generate --env dev --platform wechat
 }
 ```
 
-## 设计理念：为什么用 Generated Config 而不是环境文件替换
+## 7. 设计理念：为什么用 Generated Config 而不是环境文件替换
 
 传统的环境文件替换方案（`env.dev.js` / `env.stage.js` 互相替换）下，**环境与文件一一对应**，更换环境需要替换文件，容易误操作。
 
