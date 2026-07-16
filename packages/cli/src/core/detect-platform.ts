@@ -3,6 +3,7 @@ import { access } from 'node:fs/promises'
 
 export type PlatformId = 'wechat' | 'alipay' | 'tt'
 export type Lang = 'ts' | 'js'
+export type Format = 'cjs' | 'esm'
 
 export type DetectedPlatform = {
   platform: PlatformId

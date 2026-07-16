@@ -1,0 +1,8 @@
+{
+  "name": "format-config-fixture-project",
+  "version": "1.0.0",
+  "type": "commonjs",
+  "minidevBuildConfig": {
+    "format": "esm"
+  }
+}

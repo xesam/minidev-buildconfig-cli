@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
+import type { Format } from './detect-platform.ts'
+
 export type Lang = 'ts' | 'js'
 
 export type UserConfig = {
@@ -8,6 +10,7 @@ export type UserConfig = {
   platform: string | undefined
   miniprogramRoot: string | undefined
   lang: Lang | undefined
+  format: Format | undefined
   packageVersion: string | undefined
   miniprogramPackagePath: string | undefined
   build: boolean
@@ -20,6 +23,7 @@ function emptyUserConfig(): UserConfig {
     platform: undefined,
     miniprogramRoot: undefined,
     lang: undefined,
+    format: undefined,
     packageVersion: undefined,
     miniprogramPackagePath: undefined,
     build: false,
@@ -75,11 +79,15 @@ export async function loadUserConfig(cwd: string): Promise<UserConfig> {
   const langValue = readOptionalString(rawConfig, 'lang')
   const lang = langValue === 'ts' || langValue === 'js' ? (langValue as Lang) : undefined
 
+  const formatValue = readOptionalString(rawConfig, 'format')
+  const format = formatValue === 'cjs' || formatValue === 'esm' ? (formatValue as Format) : undefined
+
   return {
     configDir: readOptionalString(rawConfig, 'configDir'),
     platform: readOptionalString(rawConfig, 'platform'),
     miniprogramRoot: readOptionalString(rawConfig, 'miniprogramRoot'),
     lang,
+    format,
     packageVersion: typeof packageJson.version === 'string' ? packageJson.version : undefined,
     miniprogramPackagePath: readOptionalString(rawConfig, 'miniprogramPackagePath'),
     build: readOptionalBoolean(rawConfig, 'build'),
@@ -87,12 +95,27 @@ export async function loadUserConfig(cwd: string): Promise<UserConfig> {
   }
 }
 
-export async function loadMiniprogramPackageVersion(miniprogramPackagePath: string): Promise<string | undefined> {
+async function readJsonFile(filePath: string): Promise<Record<string, unknown> | undefined> {
   try {
-    const content = await readFile(miniprogramPackagePath, 'utf8')
-    const pkg = JSON.parse(content) as { version?: unknown }
-    return typeof pkg.version === 'string' ? pkg.version : undefined
+    const content = await readFile(filePath, 'utf8')
+    return JSON.parse(content) as Record<string, unknown>
   } catch {
     return undefined
   }
+}
+
+export async function loadMiniprogramPackageVersion(miniprogramPackagePath: string): Promise<string | undefined> {
+  const pkg = await readJsonFile(miniprogramPackagePath)
+  const version = pkg?.version
+  return typeof version === 'string' ? version : undefined
+}
+
+/**
+ * Reads the standard Node.js `"type"` field from a package.json file
+ * (used as the convention-over-configuration signal for cjs/esm output format).
+ */
+export async function loadPackageModuleType(packageJsonPath: string): Promise<string | undefined> {
+  const pkg = await readJsonFile(packageJsonPath)
+  const type = pkg?.type
+  return typeof type === 'string' ? type : undefined
 }

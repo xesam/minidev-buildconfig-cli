@@ -2,7 +2,7 @@
 
 import path from 'node:path'
 import { generateConfig } from './core/generate-config.ts'
-import type { Lang } from './core/detect-platform.ts'
+import type { Format, Lang } from './core/detect-platform.ts'
 
 type CliOptions = {
   env?: string
@@ -11,12 +11,13 @@ type CliOptions = {
   miniprogramRoot?: string
   output?: string[]
   lang?: Lang
+  format?: Format
   pkgFields?: string[]
   build?: boolean
 }
 
 function printUsage() {
-  console.error('Usage: minidev-buildconfig generate --env <env> [--cwd <path>] [--lang ts|js] [--pkg version,...] [--build] [--output <path> ...]')
+  console.error('Usage: minidev-buildconfig generate --env <env> [--cwd <path>] [--lang ts|js] [--format cjs|esm] [--pkg version,...] [--build] [--output <path> ...]')
 }
 
 function parseGenerateArgs(argv: string[]) {
@@ -65,6 +66,15 @@ function parseGenerateArgs(argv: string[]) {
         throw new Error(`Invalid --lang: ${value}. Must be ts or js.`)
       }
       options.lang = value
+      index += 1
+      continue
+    }
+
+    if (arg === '--format') {
+      if (value !== 'cjs' && value !== 'esm') {
+        throw new Error(`Invalid --format: ${value}. Must be cjs or esm.`)
+      }
+      options.format = value
       index += 1
       continue
     }

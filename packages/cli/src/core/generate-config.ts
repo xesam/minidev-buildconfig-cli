@@ -5,11 +5,12 @@ import {
   detectLang,
   detectPlatformCandidates,
   type DetectedPlatformCandidate,
+  type Format,
   type Lang,
   type PlatformId,
 } from './detect-platform.ts'
 import { loadAllEnvConfigs } from './load-env-config.ts'
-import { loadUserConfig, loadMiniprogramPackageVersion } from './load-user-config.ts'
+import { loadUserConfig, loadMiniprogramPackageVersion, loadPackageModuleType } from './load-user-config.ts'
 
 function renderTsModule(config: Record<string, unknown>) {
   return `const config = ${JSON.stringify(config, null, 2)} as const
@@ -20,15 +21,59 @@ export default config
 `
 }
 
-function renderJsModule(config: Record<string, unknown>) {
+function renderCjsModule(config: Record<string, unknown>) {
   return `const config = ${JSON.stringify(config, null, 2)}
 
 module.exports = config
 `
 }
 
-function renderConfigModule(config: Record<string, unknown>, lang: Lang) {
-  return lang === 'ts' ? renderTsModule(config) : renderJsModule(config)
+function renderEsmModule(config: Record<string, unknown>) {
+  return `const config = ${JSON.stringify(config, null, 2)}
+
+export default config
+`
+}
+
+function renderConfigModule(config: Record<string, unknown>, lang: Lang, format: Format) {
+  if (lang === 'ts') return renderTsModule(config)
+  return format === 'esm' ? renderEsmModule(config) : renderCjsModule(config)
+}
+
+/**
+ * Resolves the module format (cjs/esm) for `.js` output, following the same
+ * convention-over-configuration priority as the rest of the CLI:
+ *   1. explicit CLI --format
+ *   2. minidevBuildConfig.format
+ *   3. the standard package.json "type" field (checked along the same
+ *      miniprogramPackagePath > miniprogramRoot/package.json > root package.json
+ *      chain used for version resolution)
+ *   4. default: cjs
+ */
+async function resolveFormat(options: {
+  cwd: string
+  miniprogramRoot: string
+  explicitFormat?: Format
+  userConfigFormat?: Format
+  miniprogramPackagePath?: string
+}): Promise<Format> {
+  if (options.explicitFormat) return options.explicitFormat
+  if (options.userConfigFormat) return options.userConfigFormat
+
+  let moduleType: string | undefined
+  if (options.miniprogramPackagePath) {
+    moduleType = await loadPackageModuleType(options.miniprogramPackagePath)
+  } else if (options.miniprogramRoot) {
+    const miniPkgPath = path.join(options.cwd, options.miniprogramRoot, 'package.json')
+    moduleType = await loadPackageModuleType(miniPkgPath)
+  }
+
+  if (moduleType === undefined) {
+    const rootPkgPath = path.join(options.cwd, 'package.json')
+    moduleType = await loadPackageModuleType(rootPkgPath)
+  }
+
+  return moduleType === 'module' ? 'esm' : 'cjs'
 }
 
 function resolveCandidate(options: {
@@ -87,6 +132,7 @@ const KNOWN_PKG_FIELDS = ['version'] as const
 async function generateBuildConfig(options: {
   env: string
   lang: Lang
+  format: Format
   outputFile: string
   outputPath: string
   version?: string
@@ -100,7 +146,7 @@ async function generateBuildConfig(options: {
     buildConfig.build = options.buildNumber
   }
 
-  const content = renderConfigModule(buildConfig, options.lang)
+  const content = renderConfigModule(buildConfig, options.lang, options.format)
 
   await mkdir(path.dirname(options.outputPath), { recursive: true })
   await writeFile(options.outputPath, content)
@@ -115,6 +161,7 @@ export async function generateConfig(options: {
   miniprogramRoot?: string
   output?: string[]
   lang?: Lang
+  format?: Format
   pkgFields?: string[]
   build?: boolean
 }) {
@@ -145,6 +192,18 @@ export async function generateConfig(options: {
     options.lang ??
     userConfig.lang ??
     (await detectLang({ cwd, miniprogramRoot }))
+
+  // format only matters for .js output — .ts always uses export default syntax
+  const format: Format =
+    lang === 'js'
+      ? await resolveFormat({
+          cwd,
+          miniprogramRoot,
+          explicitFormat: options.format,
+          userConfigFormat: userConfig.format,
+          miniprogramPackagePath: userConfig.miniprogramPackagePath,
+        })
+      : 'cjs'
 
   const defaultOutputDir = path.resolve(cwd, miniprogramRoot, 'generated')
   const rawOutputDirs: string[] = options.output ?? userConfig.outputs ?? [defaultOutputDir]
@@ -199,6 +258,7 @@ export async function generateConfig(options: {
     const buildOutput = await generateBuildConfig({
       env: options.env,
       lang,
+      format,
       outputFile: buildConfigOutputFile,
       outputPath: buildConfigOutputPath,
       version: pkgVersion,
@@ -214,7 +274,7 @@ export async function generateConfig(options: {
       const { env: _, version: __, ...namespaceConfig } = configData
       const outputPath = path.join(outputDir, `${configName}.${lang}`)
       const outputFile = path.relative(cwd, outputPath).replace(/\\/g, '/')
-      const content = renderConfigModule(namespaceConfig, lang)
+      const content = renderConfigModule(namespaceConfig, lang, format)
 
       await mkdir(outputDir, { recursive: true })
       await writeFile(outputPath, content)
@@ -231,6 +291,7 @@ export async function generateConfig(options: {
     platform: platform ?? detectedCandidate?.platform,
     miniprogramRoot,
     lang,
+    format,
     outputs,
     outputDirs,
   }
