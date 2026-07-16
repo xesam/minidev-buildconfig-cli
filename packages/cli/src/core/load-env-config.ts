@@ -1,3 +1,4 @@
+import type { Dirent } from 'node:fs'
 import { readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
 import JSON5 from 'json5'
@@ -33,7 +34,7 @@ export async function loadAllEnvConfigs(options: {
   const configDirPath = path.join(options.cwd, configDir)
   const configs: Record<string, EnvConfig> = {}
 
-  let entries: Awaited<ReturnType<typeof readdir>>
+  let entries: Dirent[]
   try {
     entries = await readdir(configDirPath, { withFileTypes: true })
   } catch (error) {
