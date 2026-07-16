@@ -153,6 +153,64 @@ test('cli injects version when --pkg version is passed', { concurrency: false },
   assert.equal(buildConfig.version, '1.2.3')
 })
 
+test('cli dedupes the same field across repeated --pkg flags', { concurrency: false }, () => {
+  const result = spawnSync(
+    'node',
+    [
+      '--experimental-strip-types',
+      'src/cli.ts',
+      'generate',
+      '--env',
+      'dev',
+      '--pkg',
+      'version',
+      '--pkg',
+      'version',
+      '--cwd',
+      fixtureRoot,
+    ],
+    {
+      cwd: repoRoot,
+      encoding: 'utf8',
+    },
+  )
+
+  assert.equal(result.status, 0, result.stderr || result.stdout)
+
+  const buildConfig = readConfigFromFile(buildconfigFile)
+  assert.equal(buildConfig.env, 'dev')
+  assert.equal(buildConfig.version, '1.2.3')
+})
+
+test('cli accumulates fields across separate --pkg flags instead of the last one winning', { concurrency: false }, () => {
+  // 'foo' is not a known field: if the fields from each --pkg occurrence were
+  // accumulated rather than the last flag overwriting the previous one, 'foo'
+  // must still surface in validation even though 'version' was passed after it.
+  const result = spawnSync(
+    'node',
+    [
+      '--experimental-strip-types',
+      'src/cli.ts',
+      'generate',
+      '--env',
+      'dev',
+      '--pkg',
+      'foo',
+      '--pkg',
+      'version',
+      '--cwd',
+      fixtureRoot,
+    ],
+    {
+      cwd: repoRoot,
+      encoding: 'utf8',
+    },
+  )
+
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /Unknown --pkg field: foo/)
+})
+
 test('cli reads version from miniprogramRoot/package.json when root has no version', { concurrency: false }, () => {
   const miniFixtureRoot = path.join(__dirname, 'fixtures/miniprogram-package-project')
   const miniBuildconfigFile = path.join(miniFixtureRoot, 'miniprogram/generated/buildconfig.ts')

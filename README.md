@@ -241,7 +241,7 @@ minidev-buildconfig generate --env dev --platform wechat
 | `--output <path>` | 否 | 指定输出目录，可重复传入多个（覆盖 `minidevBuildConfig.outputs`）|
 | `--lang <ts\|js>` | 否 | 指定输出语言。默认自动检测：检测到 `app.ts` 则输出 `.ts`，否则输出 `.js` |
 | `--format <cjs\|esm>` | 否 | 指定 JavaScript 输出的模块语法（仅在输出语言为 `js` 时生效）。默认按 「3.3 模块格式检测」 的优先级自动判断 |
-| `--pkg <fields>` | 否 | 从项目根 `package.json` 提取指定字段（逗号分隔），写入 `buildconfig.ts`。当前支持 `version` |
+| `--pkg <fields>` | 否 | 从项目根 `package.json` 提取指定字段，写入 `buildconfig.ts`。支持逗号分隔（`--pkg version,foo`）和重复传入（`--pkg version --pkg foo`），可混用；当前支持 `version` |
 | `--build` | 否 | 注入构建编号到 `buildconfig.ts`，格式 `YYYYMMDD.N`（N 每次调用自增，跨日重置）。也可通过 `minidevBuildConfig.build: true` 固化 |
 
 ## 5. 高级配置

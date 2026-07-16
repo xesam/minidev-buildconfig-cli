@@ -17,7 +17,14 @@ type CliOptions = {
 }
 
 function printUsage() {
-  console.error('Usage: minidev-buildconfig generate --env <env> [--cwd <path>] [--lang ts|js] [--format cjs|esm] [--pkg version,...] [--build] [--output <path> ...]')
+  console.error('Usage: minidev-buildconfig generate --env <env> [--cwd <path>] [--lang ts|js] [--format cjs|esm] [--pkg <fields> ...] [--build] [--output <path> ...]')
+}
+
+function requireFlagValue(value: string | undefined, message: string): string {
+  if (!value || value.startsWith('--')) {
+    throw new Error(message)
+  }
+  return value
 }
 
 function parseGenerateArgs(argv: string[]) {
@@ -52,11 +59,9 @@ function parseGenerateArgs(argv: string[]) {
     }
 
     if (arg === '--output') {
-      if (!value || value.startsWith('--')) {
-        throw new Error('--output requires a path argument')
-      }
+      const outputPath = requireFlagValue(value, '--output requires a path argument')
       if (!options.output) options.output = []
-      options.output.push(value)
+      options.output.push(outputPath)
       index += 1
       continue
     }
@@ -80,7 +85,9 @@ function parseGenerateArgs(argv: string[]) {
     }
 
     if (arg === '--pkg') {
-      options.pkgFields = value.split(',').map((field) => field.trim()).filter(Boolean)
+      const fieldsValue = requireFlagValue(value, '--pkg requires a field argument')
+      if (!options.pkgFields) options.pkgFields = []
+      options.pkgFields.push(...fieldsValue.split(',').map((f) => f.trim()).filter(Boolean))
       index += 1
       continue
     }

@@ -197,3 +197,14 @@ test('--output flag missing value throws clear error', () => {
   assert.equal(result.status, 1)
   assert.ok(result.stderr.includes('--output requires a path argument'), result.stderr)
 })
+
+test('--pkg flag missing value throws clear error', () => {
+  const result = spawnSync(
+    'node',
+    ['--experimental-strip-types', 'src/cli.ts', 'generate', '--env', 'dev', '--pkg', '--cwd', '/tmp'],
+    { cwd: repoRoot, encoding: 'utf8' },
+  )
+
+  assert.equal(result.status, 1)
+  assert.ok(result.stderr.includes('--pkg requires a field argument'), result.stderr)
+})

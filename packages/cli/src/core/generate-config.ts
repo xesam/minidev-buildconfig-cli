@@ -218,7 +218,7 @@ export async function generateConfig(options: {
     }
   }
 
-  const pkgFields = options.pkgFields ?? []
+  const pkgFields = [...new Set(options.pkgFields ?? [])]
   for (const field of pkgFields) {
     if (!(KNOWN_PKG_FIELDS as readonly string[]).includes(field)) {
       throw new Error(`Unknown --pkg field: ${field}. Supported: ${KNOWN_PKG_FIELDS.join(', ')}`)
