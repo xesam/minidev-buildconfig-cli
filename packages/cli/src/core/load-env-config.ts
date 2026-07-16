@@ -31,8 +31,17 @@ export async function loadAllEnvConfigs(options: {
 
   const configDir = options.configDir ?? 'configs'
   const configDirPath = path.join(options.cwd, configDir)
-  const entries = await readdir(configDirPath, { withFileTypes: true })
   const configs: Record<string, EnvConfig> = {}
+
+  let entries: Awaited<ReturnType<typeof readdir>>
+  try {
+    entries = await readdir(configDirPath, { withFileTypes: true })
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return configs
+    }
+    throw error
+  }
 
   for (const entry of entries) {
     if (!entry.isFile()) continue
